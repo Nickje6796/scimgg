@@ -30,6 +30,7 @@ export const HELP_LABELS = {
   pointer: 'Mouse pointer',
   stepMarkers: 'Step markers',
   drillStepMarkers: 'Step markers',
+  cycleTracker: 'Cycle tracker',
 } as const satisfies Record<HelpToggle, string>;
 
 /**
@@ -38,9 +39,10 @@ export const HELP_LABELS = {
  * Watch's pointer. The step markers are one row stored per mode: a drill's own choice
  * (`drillStepMarkers`, assisted) in Drill, `stepMarkers` everywhere else.
  */
-export function helpOrder(mode: TrainingSessionView['mode']): readonly HelpToggle[] {
+export function helpOrder(mode: TrainingSessionView['mode'], tracksCycle = false): readonly HelpToggle[] {
   return [
     ...(mode === 'review' ? [] : (['rhythmBar'] as const)),
+    ...(tracksCycle ? (['cycleTracker'] as const) : []),
     'markedTiles',
     mode === 'solo' ? 'drillStepMarkers' : 'stepMarkers',
     mode === 'watch' ? 'pointer' : 'ghost',
@@ -525,6 +527,11 @@ export function variationLabel(view: TrainingSessionView): string | null {
   return view.mode === 'watch' && variation.count > 1
     ? `${variation.name} · ${variation.index + 1} of ${variation.count}`
     : variation.name;
+}
+
+/** Which fight it was, once a drill or Guided attempt is over; null before, and in the modes that name it all along. */
+export function playedLabel(view: TrainingSessionView): string | null {
+  return view.played ? `This fight: ${view.played.name}` : null;
 }
 
 /** What playing Watch again does when it shows another world ("Watch the other fight"); else null. */

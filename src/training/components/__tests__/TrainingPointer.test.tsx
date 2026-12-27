@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tooltipCardScale } from '../../../components/Tooltip/tooltipTypes';
@@ -43,7 +43,9 @@ function track(overrides: Partial<ExampleTrack> = {}): ExampleTrack {
 
 /** Tile [1, 1] at (200, 150); [9, 9] cannot be placed. */
 const resolve = vi.fn((target: PointerTarget) =>
-  target.kind === 'tile' && target.tile[0] === 1 ? { x: 200, y: 150 } : null,
+  target.kind === 'npc' || target.kind === 'quick-prayer-orb' || (target.kind === 'tile' && target.tile[0] === 1)
+    ? { x: 200, y: 150 }
+    : null,
 );
 
 // The pointer samples on its own animation frame: queue the callbacks and run them by hand.
@@ -265,6 +267,8 @@ describe('TrainingPointer', () => {
   });
 
   describe('the card beside it', () => {
+    // On a control of the interface, where the hover text shows.
+    const PANEL_CUES: readonly PointerCue[] = [{ ...CUES[0], target: { kind: 'quick-prayer-orb' } }, CUES[1]];
     const ATTACK = { lines: [{ spans: [{ text: 'Attack Test NPC', color: '#fff' }] }] };
     const cards = () => [...document.body.querySelectorAll('.training-pointer__card')];
     /** The card's lines' text; empty with no card. */
@@ -299,17 +303,31 @@ describe('TrainingPointer', () => {
     }
 
     it('is the game’s hover text for what it rests on, alone: never the prompt', () => {
-      const read = mountHover(CUES, { now: 3.5 });
+      const read = mountHover(PANEL_CUES, { now: 3.5 });
       flushFrames();
       expect(read).toHaveBeenCalledWith({ x: 200, y: 150 });
       expect(cards()).toHaveLength(1);
       expect(cardText()).toEqual(['Attack Test NPC']);
     });
 
+    it('is none on an NPC or a tile, where the demonstrator’s line says the click', () => {
+      const targets: PointerTarget[] = [
+        { kind: 'npc', actorId: 'boss' },
+        { kind: 'tile', tile: [1, 1] },
+      ];
+      for (const target of targets) {
+        const read = mountHover([{ ...CUES[0], target }, CUES[1]], { now: 3.5 });
+        flushFrames();
+        expect(read).not.toHaveBeenCalled();
+        expect(cards()).toHaveLength(0);
+        cleanup();
+      }
+    });
+
     it('is drawn at the game’s tooltip scale for the UI scale, outside the pointer’s own scale', () => {
       render(
         <TrainingPointer
-          getTrack={() => track({ cues: CUES })}
+          getTrack={() => track({ cues: PANEL_CUES })}
           getDisplayedTick={() => 3.5}
           resolve={resolve}
           hoverTextAt={() => ATTACK}
@@ -330,7 +348,7 @@ describe('TrainingPointer', () => {
     it('is none on its way to a target, and none where the game raises no hover text', () => {
       const tick = { now: 2.5 };
       const read = mountHover(
-        CUES,
+        PANEL_CUES,
         tick,
         vi.fn(() => null),
       );
@@ -347,9 +365,9 @@ describe('TrainingPointer', () => {
       // A press a tick after another leaves little room to settle, and one in the same tick after it
       // takes the pointer away at once.
       const quick: readonly PointerCue[] = [
-        { ...CUES[0], tick: 3, tellTick: 2 },
-        CUES[0],
-        { ...CUES[0], prompt: null },
+        { ...PANEL_CUES[0], tick: 3, tellTick: 2 },
+        PANEL_CUES[0],
+        { ...PANEL_CUES[0], prompt: null },
       ];
       const read = mountHover(quick, { now: 3.3 });
       flushFrames();
@@ -360,7 +378,7 @@ describe('TrainingPointer', () => {
     it('keeps the hover text once it has come, following a press, until the pointer leaves', () => {
       const tick = { now: 3.2 };
       const read = vi.fn((_: { x: number; y: number }) => ATTACK as typeof ATTACK | null);
-      mountHover(CUES, tick, read);
+      mountHover(PANEL_CUES, tick, read);
       flushFrames();
       expect(cardText()).toEqual(['Attack Test NPC']);
       // A later read follows what the press changed.
@@ -386,7 +404,7 @@ describe('TrainingPointer', () => {
     it("shows none while the game's own tooltip is on screen, so the same words never show twice", () => {
       const tick = { now: 3.5 };
       let showing = true;
-      const read = mountHover(CUES, tick, undefined, () => showing);
+      const read = mountHover(PANEL_CUES, tick, undefined, () => showing);
       flushFrames();
       expect(read).not.toHaveBeenCalled();
       expect(cards()).toHaveLength(0);

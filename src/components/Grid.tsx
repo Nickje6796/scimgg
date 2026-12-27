@@ -22,7 +22,11 @@ import type { ItemActionOption } from '../data/itemEffects';
 import { weaponHasSimulatedSpecialAttack } from '../data/specialAttacks';
 import { withProfile } from '../debug/renderProfiler';
 import { LOBBY_BOSS_NPCS, LOBBY_NPC_ENCOUNTERS } from '../encounters/lobby/metadata';
-import { type EncounterCameraConfig, encounterDefaultCamera } from '../encounters/presentationModules';
+import {
+  type EncounterCameraConfig,
+  encounterDefaultCamera,
+  encounterPresentationModuleForKind,
+} from '../encounters/presentationModules';
 import { loadUnifiedKeybindStore } from '../hooks/keybindStore';
 import { type CameraKeybindMap, DEFAULT_CAMERA_KEYBINDS } from '../hooks/useCameraKeybinds';
 import { ESC_PRIORITY, useEscapeLayer } from '../hooks/useEscapeLayer';
@@ -853,6 +857,11 @@ export interface GridProps {
   eventOverrides?: GameEvent[];
   /** A frame the world view shows instead of `simulationState` (training's Watch and Review); the HUD stays on `simulationState`. */
   sceneState?: SimulationState;
+  /**
+   * Identity of the demonstration the world view is playing (training's Watch); null or absent for none. As one opens, the
+   * camera turns once to where an encounter with a `stateCamera` faces its fight; after that it is the player's.
+   */
+  demonstration?: object | null;
   /** The presentation-only secondary player (training's ghost) both world views draw; null or absent for none. */
   ghostActor?: GhostActorInput | null;
   /** Presentation-only floor marks where to step (training's step markers) both world views draw; null for none. */
@@ -1623,6 +1632,7 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     onZukSetTimerPositionChange,
     eventOverrides,
     sceneState,
+    demonstration = null,
     ghostActor = null,
     stepMarks = null,
     playerSpeech = null,
@@ -2532,6 +2542,23 @@ export const Grid: React.FC<Partial<GridProps>> = (props) => {
     simulationState.mechanicsConfig,
     simulationState.playerPosition,
   ]);
+
+  // A lesson is prepared past tick zero, so its run never opens on a view of its own: a demonstration
+  // turns the camera to the side the shown fight is on (Olm's wall). Zoom and tilt stay the player's.
+  const aimedDemonstrationRef = useRef<object | null>(null);
+  useEffect(() => {
+    if (demonstration === null) {
+      aimedDemonstrationRef.current = null;
+      return;
+    }
+    if (aimedDemonstrationRef.current === demonstration) return;
+    aimedDemonstrationRef.current = demonstration;
+    const shown = worldState.encounter;
+    const facing = encounterPresentationModuleForKind(shown.kind)?.stateCamera?.(shown);
+    if (!facing) return;
+    projection3DRef.current.updateCamera({ yaw: facing.yaw });
+    minimapRef.current?.setCameraYaw(facing.yaw);
+  }, [demonstration, worldState]);
 
   useEffect(() => {
     projection3DRef.current.setCameraLimits({

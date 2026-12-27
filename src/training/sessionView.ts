@@ -159,6 +159,13 @@ export interface TrainingSessionView {
    */
   readonly variation?: VariationView | null;
   /**
+   * Which world a drill or Guided attempt played, once it is over; null before then, in the modes
+   * `variation` covers, and for a Tech without variations. Optional only so hand-built views compile.
+   */
+  readonly played?: VariationView | null;
+  /** The fight has a cycle tracker to offer (`help.cycleTracker`). Optional only so hand-built views compile. */
+  readonly tracksCycle?: boolean;
+  /**
    * The Tech's sections that have a name for the learner, by section id; see {@link cycleName}. Optional
    * only so hand-built views compile.
    */
@@ -398,6 +405,8 @@ export interface ResultReceipt {
   /** A miss's evidence and reason, as `lastVerdict` words them; null otherwise. */
   readonly evidence: string | null;
   readonly reason: string | null;
+  /** The world it was played in, by name; null for a Tech without variations. Optional only so hand-built receipts compile. */
+  readonly fight?: string | null;
   /** The tip for the check a miss failed on (`Tip`), as its advice; null for none. Optional only so hand-built receipts compile. */
   readonly tip?: string | null;
   /** The distinct slips (name and reason) it showed, in order, at most {@link RECEIPT_SLIPS}. */

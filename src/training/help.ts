@@ -33,6 +33,12 @@ export interface HelpToggles {
    * the ghost they change what a drill is, so a unit played with them is assisted (shown, never stored).
    */
   readonly drillStepMarkers: boolean;
+  /**
+   * Where the boss is in his attack cycle, in a fight that has a tracker for it
+   * (`Situation.trainingMenu.cycleTracker`). Off by default: it does the counting, so a drill's unit
+   * played with it is assisted.
+   */
+  readonly cycleTracker: boolean;
 }
 
 export type HelpToggle = keyof HelpToggles;
@@ -44,6 +50,7 @@ export const DEFAULT_HELP: HelpToggles = Object.freeze({
   pointer: true,
   stepMarkers: true,
   drillStepMarkers: false,
+  cycleTracker: false,
 });
 
 /** The stored toggles over the defaults; a missing or foreign value keeps its default. */

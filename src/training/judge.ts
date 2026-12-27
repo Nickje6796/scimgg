@@ -283,7 +283,7 @@ export class TechJudge {
   /** `seekTick` is the last tick the seek committed; the first observed sample is the next one. */
   constructor(
     private readonly tech: Tech,
-    seekTick: number,
+    private readonly seekTick: number,
     mode: JudgeMode = 'bounded',
   ) {
     this.lastTick = seekTick;
@@ -575,7 +575,8 @@ export class TechJudge {
           continue;
         }
       }
-      const started = section.start.matches(sample);
+      const started =
+        (section.start.onTakeover !== true || sample.tick === this.seekTick + 1) && section.start.matches(sample);
       if (started && this.open) {
         if (this.open.verdict === null) {
           this.decide(this.open, {

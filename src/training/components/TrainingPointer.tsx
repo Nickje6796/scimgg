@@ -70,6 +70,12 @@ interface CardState {
   readonly flipY: boolean;
 }
 
+/**
+ * Targets in the fight itself show no hover text: the demonstrator's line already says the click, and the
+ * card with a long name would cover that line and the tiles around it.
+ */
+const inWorld = (target: PointerTarget | undefined): boolean => target?.kind === 'npc' || target?.kind === 'tile';
+
 /** How often hover text is read again while resting (ms), so a pressed prayer's text follows the press. */
 const HOVER_REREAD_MS = 150;
 
@@ -84,7 +90,8 @@ const HOVER_REREAD_MS = 150;
  *   renders it again only when the card's text or side changes, never the app.
  * - At most one card beside it: the game's own hover text for the target it rests on
  *   (`hoverTextAt`), as a player's mouse would raise it. None on its way, for a rest too short to
- *   read, where the game raises none, or while the game's own tooltip is on screen.
+ *   read, on an NPC or a tile (`inWorld`), where the game raises none, or while the game's own tooltip
+ *   is on screen.
  * - Nothing is drawn while the track is null, its pointer toggle is off, the example is out of step,
  *   no cue has started, or the current target cannot be placed: never a stale position. A target
  *   off screen shows as a marker on the window's edge, pointing toward it.
@@ -142,7 +149,12 @@ export function TrainingPointer({
     const hoverFor = (frame: PointerFrame, now: number): TooltipContent | null => {
       const { hoverTextAt: read, gameTooltipShowing: gameShowing } = accessors.current;
       const resting =
-        read !== undefined && frame.placement === 'on' && frame.rest !== null && frame.rest >= HOVER_MIN_REST_TICKS;
+        read !== undefined &&
+        frame.placement === 'on' &&
+        frame.rest !== null &&
+        frame.rest >= HOVER_MIN_REST_TICKS &&
+        frame.restsOn !== null &&
+        !inWorld(schedule?.steps[frame.restsOn]?.target);
       if (!resting) {
         hover = null;
         readAt = Number.NEGATIVE_INFINITY;

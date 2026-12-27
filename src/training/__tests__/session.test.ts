@@ -800,6 +800,7 @@ describe('help toggles', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     });
     first.session.setHelp('rhythmBar', false);
     expect(first.view().help).toEqual({
@@ -809,6 +810,7 @@ describe('help toggles', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     });
     first.session.start();
     first.host.tickUntil(() => first.view().phase === 'verdict');
@@ -822,6 +824,7 @@ describe('help toggles', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     });
     const second = open(waveLane);
     expect(second.view().help).toEqual({
@@ -831,6 +834,7 @@ describe('help toggles', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     });
     localStorage.setItem(TRAINING_HELP_KEY, JSON.stringify({ rhythmBar: 'yes', other: false }));
     expect(loadHelpToggles()).toEqual({
@@ -840,6 +844,7 @@ describe('help toggles', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     });
   });
 
@@ -861,6 +866,7 @@ describe('help toggles', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     });
   });
 });

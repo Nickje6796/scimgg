@@ -79,6 +79,12 @@ export interface UseTrainingReturn {
   readonly endPreview: () => void;
   /** The frame Watch or Review shows instead of the live fight; null for the fight. */
   readonly presentedFrame: ReplayFrame | null;
+  /**
+   * Identity of the demonstration Watch or a preview is playing, null in every other mode and while its
+   * fight is still being prepared: a new one each time a demonstration opens, for the camera to turn to
+   * the fight (`Grid`'s `demonstration`).
+   */
+  readonly demonstration: object | null;
   /** The Tech's static places, while the learner's marked-tiles help is on. */
   readonly placeMarkers: TileMarker[];
   /**
@@ -297,8 +303,19 @@ export function useTraining({
     }
   }, [running, settledEncounterKind, retire, seam]);
 
-  // Unmounting cuts the session off; the app is going, so there is no run to restore.
-  useEffect(() => retire, [retire]);
+  // Unmounting cuts the session off; the app is going, so there is no run to restore. A development hot
+  // update runs the effects again on the kept state: the lesson it cut off closes too, or its strip
+  // would stay, with nothing behind it, wherever the player goes.
+  const shownRef = useRef(running);
+  shownRef.current = running;
+  useEffect(() => {
+    if (shownRef.current !== null && runningRef.current === null) {
+      seam.release();
+      setRunning(null);
+      setPresentedFrame(null);
+    }
+    return retire;
+  }, [retire, seam]);
 
   const session = running?.session ?? null;
   const view = useSyncExternalStore(
@@ -433,6 +450,7 @@ export function useTraining({
     previewing: running?.preview === true || pending?.mode === 'preview',
     endPreview,
     presentedFrame,
+    demonstration: view?.mode === 'watch' && view.phase === 'watching' ? session : null,
     placeMarkers,
     ghostActor,
     stepMarks,

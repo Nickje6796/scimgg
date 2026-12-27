@@ -681,8 +681,8 @@ export class TrainingSession<Frame = unknown> {
     if (this.exited || this.help[toggle] === on) return;
     this.help = Object.freeze({ ...this.help, [toggle]: on });
     saveHelpToggles(this.help);
-    // The unit in progress has now been played with the ghost or the step markers.
-    if (toggle === 'ghost' || toggle === 'drillStepMarkers') this.markAssisted(this.run);
+    // The unit in progress has now been played with an assisting help.
+    if (toggle === 'ghost' || toggle === 'drillStepMarkers' || toggle === 'cycleTracker') this.markAssisted(this.run);
     this.publish();
   }
 
@@ -1379,9 +1379,9 @@ export class TrainingSession<Frame = unknown> {
     return { stepMarks: this.splitMarks.stepMarks, objectMarks: this.splitMarks.objectMarks };
   }
 
-  /** A help shown in a drill that makes its units assisted: the ghost, or the drill's step markers. */
+  /** A help shown in a drill that makes its units assisted: the ghost, the drill's step markers, or the cycle tracker. */
   private assisting(): boolean {
-    return this.help.ghost || this.help.drillStepMarkers;
+    return this.help.ghost || this.help.drillStepMarkers || (this.help.cycleTracker && this.tracksCycle());
   }
 
   /** Marks the run's unit in progress as assisted, while an assisting help is on in a drill and the unit is open. */
@@ -1415,6 +1415,13 @@ export class TrainingSession<Frame = unknown> {
     if (guide.answered !== null) {
       guide.answered = null;
       this.host.setLearnerInput('allowed');
+    }
+    if (update.slip !== null && this.lesson.guidance?.startsOver === true) {
+      guide.done = true;
+      const restarted = `${update.slip.reason} The fight is set up again from the start.`;
+      this.notes.announce({ kind: 'restarted', text: restarted });
+      this.scheduleRearm(run.generation, () => this.rearm(restarted));
+      return;
     }
     // A miss or a reminder is said, never held for: every later decision is held as before. The miss
     // wins a sample both fall on.
@@ -1945,6 +1952,7 @@ export class TrainingSession<Frame = unknown> {
     const receipt: ResultReceipt = deepFreeze({
       id: this.receiptCount,
       techId: this.lesson.id,
+      fight: this.variationView()?.name ?? null,
       ...entry,
       ending,
       practice,
@@ -2299,6 +2307,8 @@ export class TrainingSession<Frame = unknown> {
       tickMs: OSRS_TICK_MS,
       authoring: this.authoringView(),
       variation: this.variationShown() ? this.variationView() : null,
+      played: this.attemptOver() ? this.variationView() : null,
+      tracksCycle: this.tracksCycle(),
       sectionNames: this.sectionNames,
     };
     const reference =
@@ -2343,6 +2353,16 @@ export class TrainingSession<Frame = unknown> {
   /** Watch says which world it shows, Review which was played, a recording which it records; a drill never says. */
   private variationShown(): boolean {
     return this.mode === 'watch' || this.mode === 'review' || this.recording;
+  }
+
+  /** A drill's or Guided's attempt has its result, so the world it played can be named. */
+  private attemptOver(): boolean {
+    if (this.variationShown()) return false;
+    return this.mode === 'guided' ? this.guidedPlayedThrough : this.phase === 'verdict';
+  }
+
+  private tracksCycle(): boolean {
+    return this.lesson.situation.trainingMenu?.cycleTracker === true;
   }
 
   private variationView(): VariationView | null {

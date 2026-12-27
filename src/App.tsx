@@ -68,7 +68,7 @@ import { resolveZukSetTimerPosition } from './components/ZukSetTimerOverlay';
 import { ReplayPresentationProvider } from './contexts/ReplayPresentationContext';
 import { WorkspaceDockContext } from './contexts/WorkspaceDockContext';
 import type { EncounterModifierSelection } from './core/encounters/encounterFactory';
-import { zukWaveState } from './core/encounters/snapshot';
+import { isGreatOlmSnapshot, zukWaveState } from './core/encounters/snapshot';
 import { resolveEncounterPresetsKey } from './core/encounters/variantTypes';
 import { GamePanelTabStore } from './core/gamePanelTabStore';
 import type { ReplayUiState, ReplayViewportState } from './core/ReplayRecorder';
@@ -89,6 +89,7 @@ import { exportInventorySetup } from './data/inventorySetupIO';
 import { getLinePresetsForEncounter } from './data/linePackPresets';
 import { getPresetsForEncounter } from './data/tilePackPresets';
 import { canonicalEncounterKind } from './encounters/catalog';
+import { OlmCycleTracker } from './encounters/greatOlm/OlmCycleTracker';
 import { INFERNO_KIND } from './encounters/inferno/constants';
 import { infernoSetupQuery } from './encounters/inferno/setupLink';
 import { leviathanMarkers } from './encounters/leviathan/markers';
@@ -3487,6 +3488,7 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                             showMarkers: shownOverlays.showTileMarkers,
                             // Drawn by the scene even with the player's markers off; never editable as theirs.
                             teachingTileMarkers: devWaveCue?.markers ?? training.placeMarkers,
+                            demonstration: training.demonstration,
                             ghostActor: training.ghostActor,
                             stepMarks: devStepMarks ?? training.stepMarks,
                             playerSpeech:
@@ -3753,6 +3755,15 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                     />
                   </div>
                 )}
+                {isGreatOlmSnapshot(replay.displayState.encounter) &&
+                  (training.view === null || training.view.help.cycleTracker) && (
+                    <OlmCycleTracker
+                      state={replay.displayState.encounter.state}
+                      tick={replay.displayState.currentTick}
+                      nextAttackTick={replay.displayState.playerNextAttackTick}
+                      sceneRect={visibleSceneRect}
+                    />
+                  )}
                 {/* Portaled to the body itself, over the game view and HUD. */}
                 {training.view && <TrainingPointer {...training.pointer} uiScale={effectiveUiScale} />}
                 <DeathModal

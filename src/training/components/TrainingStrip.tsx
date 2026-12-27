@@ -6,6 +6,7 @@ import { MOBILE_UI_ATTRIBUTE } from '../../components/ui/mobileSheet';
 import { OsrsButton } from '../../components/ui/OsrsButton';
 import { OsrsToggle } from '../../components/ui/OsrsToggle';
 import { ESC_PRIORITY, useEscapeLayer } from '../../hooks/useEscapeLayer';
+import { loadSetting, saveSetting } from '../../util/storage';
 import type { TrainingControls } from '../session';
 
 export type { AuthoringControls, TrainingControls } from '../session';
@@ -22,6 +23,7 @@ import {
   helpOrder,
   holdWrong,
   missLine,
+  playedLabel,
   railNote,
   showsTrack,
   stripMessage,
@@ -72,6 +74,9 @@ function useMobileLayout(): boolean {
   }, []);
   return mobile;
 }
+
+/** Whether the strip is folded to its one line, kept between lessons and visits. */
+const FOLDED_KEY = 'trainingStripFolded';
 
 function SkipMark({ kind }: { readonly kind: SkippedBeatView['kind'] }) {
   return <StripGlyphIcon glyph={kind === 'satisfied' ? 'check' : 'info'} />;
@@ -142,6 +147,7 @@ function Console({
   const [pendingEnding, setPendingEnding] = useState<ResultReceipt | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [authorWorld, setAuthorWorld] = useState(0);
+  const [wantsFold, setWantsFold] = useState(() => loadSetting<boolean>(FOLDED_KEY) === true);
   const latest = view.receipts.at(-1);
   // Retain the unread flag even if its receipt ages out of the rolling results window.
   useEffect(() => {
@@ -167,7 +173,7 @@ function Console({
       : null;
   const assist = assistedTag(view);
   const sync = syncNote(view);
-  const variation = variationLabel(view);
+  const variation = variationLabel(view) ?? playedLabel(view);
   const hold = phase === 'holding' ? view.guided?.hold : null;
   const skipped = heldSkip(view);
   const steps = hold && (skipped || hold.steps.length > 1) ? hold.steps : null;
@@ -234,6 +240,35 @@ function Console({
   const readTarget = ending ?? latest;
   const resultLabel = ending ? 'Phase ended, open results' : latest?.outcome ? `Results, ${latest.outcome}` : 'Results';
   const recorderOpen = !!authoring && page === 'recorder';
+  // What waits for the learner's choice is always shown in full; the fight is not running then.
+  const canFold = !ready && !guidedDone && !finished && !view.awaitsRestart && phase !== 'error' && !authoring;
+  const folded = wantsFold && canFold;
+  const foldedNote =
+    phase === 'verdict' && latest?.outcome ? (latest.outcome === 'miss' ? 'Missed' : 'Clean') : 'Lesson';
+  function fold(on: boolean) {
+    closePage();
+    setWantsFold(on);
+    saveSetting(FOLDED_KEY, on);
+  }
+  const restartKey = (actions.restart || transport) &&
+    !view.awaitsRestart &&
+    !ready &&
+    !finished &&
+    phase !== 'error' && (
+      <HoverHintButton
+        type="button"
+        tabIndex={-1}
+        className="ts-icon-btn ts-restart-key"
+        aria-label={transport ? 'Play from the start' : 'Restart'}
+        onClick={() => {
+          closePage();
+          if (transport) controls.replay();
+          else controls.restart();
+        }}
+      >
+        <StripGlyphIcon glyph="restart" />
+      </HoverHintButton>
+    );
   return (
     <section
       ref={ref}
@@ -241,6 +276,7 @@ function Console({
       data-mode={mode}
       data-phase={phase}
       data-layout={mobile ? 'mobile' : 'desktop'}
+      data-folded={folded || undefined}
       data-page={reader ? 'results' : aidsOpen ? 'aids' : recorderOpen ? 'recorder' : undefined}
       data-authoring={authoring?.authoring.state === 'recording' ? 'recording' : undefined}
       aria-label={`Lesson: ${view.title}`}
@@ -248,282 +284,315 @@ function Console({
         if ((e.target as Element).closest('button,[role="slider"]')) e.preventDefault();
       }}
     >
-      <nav className="ts-session-nav" aria-label="Lesson navigation">
-        <HoverHintButton
-          type="button"
-          tabIndex={-1}
-          className="ts-text-btn ts-lessons"
-          aria-label="Lessons"
-          hint={`Change lesson: ${view.title}`}
-          onClick={onLessons}
-        >
-          <span className="ts-lessons__label">
-            <TrainingChevron back /> Lessons
-          </span>
-          <span className="ts-lessons__title">{view.title}</span>
-          <svg
-            className="ts-lessons__arrow"
-            width="9"
-            height="6"
-            viewBox="0 0 9 6"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path fill="currentColor" d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1H5v1H4V5H3V4H2V3H1V2H0z" />
-          </svg>
-        </HoverHintButton>
-        {authoring && (
-          <button
-            type="button"
-            tabIndex={-1}
-            className="ts-text-btn"
-            aria-expanded={recorderOpen}
-            onClick={() => setPage(recorderOpen ? null : 'recorder')}
-          >
-            Recorder
-          </button>
-        )}
-        {(actions.restart || transport) && !view.awaitsRestart && !ready && !finished && phase !== 'error' && (
-          <HoverHintButton
-            type="button"
-            tabIndex={-1}
-            className="ts-icon-btn ts-restart-key"
-            aria-label={transport ? 'Play from the start' : 'Restart'}
-            onClick={() => {
-              closePage();
-              if (transport) controls.replay();
-              else controls.restart();
-            }}
-          >
-            <StripGlyphIcon glyph="restart" />
-          </HoverHintButton>
-        )}
-        <HoverHintButton
-          type="button"
-          tabIndex={-1}
-          className="ts-text-btn ts-exit"
-          aria-label="Exit lesson"
-          disabled={!actions.exit}
-          onClick={controls.exit}
-        >
-          <span>
-            Exit<span className="ts-exit__context"> lesson</span>
-          </span>
-        </HoverHintButton>
-      </nav>
-      <div className="ts-content">
-        {reader ? (
-          <Results
-            key={reader.id}
-            receipt={reader}
-            view={view}
-            controls={controls}
-            select={select}
-            close={closePage}
-            offers={offersFor?.(reader)}
-            onWatchLesson={onWatchLesson}
-            destinations={destinations}
-          />
-        ) : aidsOpen ? (
-          <div className="ts-options" role="dialog" aria-label="Visual aids">
-            <div className="ts-page-head">
-              <h3>Visual aids</h3>
-              <CloseButton tabIndex={-1} aria-label="Close visual aids" onClick={closePage} />
-            </div>
-            <div className="ts-options__group">
-              {helpOrder(view.mode).map((toggle) => (
-                // biome-ignore lint/a11y/noLabelWithoutControl: OsrsToggle renders the labelable switch button.
-                <label key={toggle} className="ts-options__row">
-                  <span>{HELP_LABELS[toggle]}</span>
-                  <OsrsToggle
-                    tabIndex={-1}
-                    checked={view.help[toggle]}
-                    accessibleLabel={HELP_LABELS[toggle]}
-                    onChange={(on) => controls.setHelp(toggle, on)}
-                  />
-                </label>
-              ))}
-              {isDrill && <p className="ts-options__note">Drills with step markers or the ghost don't count.</p>}
-              {sync && (
-                <p className="ts-options__note">
-                  <b>{sync.lead}</b> {sync.text}
-                </p>
-              )}
-            </div>
-          </div>
-        ) : recorderOpen && AuthoringOptions ? (
-          <div role="dialog" aria-label="Recorder">
-            <Suspense fallback={null}>
-              <AuthoringOptions {...authoring} world={authorWorld} onWorld={setAuthorWorld} onAction={closePage} />
-            </Suspense>
-          </div>
-        ) : (
-          <>
-            <header
-              className="ts-identity"
-              key={hold ? stripMessage(view).flashKey : null}
-              data-held={!!hold || undefined}
+      {folded ? (
+        <>
+          <nav className="ts-session-nav" aria-label="Lesson navigation">
+            <HoverHintButton
+              type="button"
+              tabIndex={-1}
+              className="ts-text-btn ts-unfold-key"
+              aria-label="Expand lesson panel"
+              aria-expanded={false}
+              onClick={() => fold(false)}
             >
-              {hold ? (
-                <>
-                  <small>Paused</small>
-                  {steps ? <HoldSteps steps={steps} skipped={skipped} /> : <h2>{hold.prompt}</h2>}
-                  {wrong && <p>{wrong}</p>}
-                  {hold.tip && <small className="ts-tip">{hold.tip}</small>}
-                </>
-              ) : (
-                <>
-                  {(watchEnded || guidedDone) && <small>{watchEnded ? 'Example finished' : 'Guided finished'}</small>}
-                  {mode === 'review' && (
-                    <small>
-                      {finished ? 'Review finished' : 'Review'}
-                      {reviewed && ` · ${receiptTitle(reviewed, view.sectionNames)}`}
-                    </small>
-                  )}
-                  {mode === 'review' && view.review?.evidence ? (
-                    <h2>{view.review.evidence}</h2>
-                  ) : (
-                    <h2 className="ts-lesson-title">{view.title}</h2>
-                  )}
-                  {ready && <small>Choose a mode</small>}
-                  {repeat && phase !== 'verdict' && <small className="ts-repeat">Auto-repeat</small>}
-                  {assist && <small>{assist.text}</small>}
-                  {mode === 'review' && view.review && !finished && <p>{view.review.reason}</p>}
-                  {variation && <small data-testid="training-variation">{variation}</small>}
-                  {endingText && (isDrill || view.awaitsRestart || (guidedDone && !!view.guided?.handedOver)) && (
-                    <p className="ts-ending">
-                      {!view.ending && 'Last fight: '}
-                      {endingText}
-                    </p>
-                  )}
-                  {issue && (
-                    <p className="ts-message" data-tone={issue.tone}>
-                      {issue.lead && <b>{issue.lead} </b>}
-                      {issue.text}
-                    </p>
-                  )}
-                  {miss && view.missed?.tip && <small className="ts-tip">{view.missed.tip}</small>}
-                  <div className="ts-verdict-keys">
-                    {reviewMiss &&
-                      command(
-                        'Review miss',
-                        () => {
-                          if (verdictMiss) {
-                            if (controls.canReview(verdictMiss.id)) controls.review(verdictMiss.id);
-                          } else controls.review();
-                        },
-                        true,
-                      )}
-                    {view.awaitsRestart
-                      ? command('Play again', controls.restart, actions.restart, true)
-                      : repeat &&
-                        phase === 'verdict' && (
-                          <small className="ts-rearm">
-                            Repeats soon<span className="ts-rearm-extra">, or restart now</span>.
-                          </small>
-                        )}
-                  </div>
-                  {phase === 'error' && view.error?.detail && (
-                    <>
-                      <button
-                        type="button"
-                        tabIndex={-1}
-                        className="ts-action-key"
-                        aria-expanded={detailsOpen}
-                        onClick={() => setDetailsOpen(!detailsOpen)}
-                      >
-                        Details
-                      </button>
-                      {detailsOpen && <pre className="ts-detail">{view.error.detail}</pre>}
-                    </>
-                  )}
-                </>
-              )}
+              <StripGlyphIcon glyph="expand" />
+              <span data-outcome={phase === 'verdict' ? latest?.outcome : undefined}>{foldedNote}</span>
+            </HoverHintButton>
+            {restartKey}
+          </nav>
+          {hold && (
+            <header className="ts-identity" key={stripMessage(view).flashKey} data-held>
+              {steps ? <HoldSteps steps={steps} skipped={skipped} /> : <h2>{hold.prompt}</h2>}
+              {wrong && <p>{wrong}</p>}
             </header>
-            {view.cycle && view.help.rhythmBar && showsTrack(view) && (
-              <div className="ts-rhythm">
-                <CycleBar
-                  cycle={view.cycle}
-                  prompt={view.prompt}
-                  verdict={cycleVerdict(view, view.cycle)}
-                  running={running}
-                  tickMs={view.tickMs}
-                />
-              </div>
-            )}
-            {next && (
-              <div className="ts-next">
-                {command(
-                  next === 'guided' ? 'Start Guided' : mode === 'review' ? 'Back to Drill' : 'Start Drill',
-                  next === 'guided' ? controls.startGuided : controls.startDrill,
-                  true,
-                  true,
-                )}
-                <p>{MODE_HINTS[next]}</p>
-                {guidedDone && <small>Try it without help, or turn on Step markers in Visual aids.</small>}
-              </div>
-            )}
-            {actionsRow && <div className="ts-actions">{actionsRow}</div>}
-            {AuthoringBar && authoring && authoring.authoring.state !== 'idle' && (
-              <Suspense fallback={null}>
-                <AuthoringBar {...authoring} optionsOpen={false} world={authorWorld} />
-              </Suspense>
-            )}
-          </>
-        )}
-      </div>
-      {!page && transport && !finished && <Transport transport={transport} controls={controls} />}
-      <footer className="ts-rail ts-tools">
-        <fieldset className="ts-mode-switch" aria-label="Lesson mode">
-          {modes.map(([key, label, run, enabled]) => {
-            const selected = mode === key && !ready && !guidedDone;
-            return (
-              <HoverHintButton
-                key={key}
+          )}
+        </>
+      ) : (
+        <>
+          <nav className="ts-session-nav" aria-label="Lesson navigation">
+            <HoverHintButton
+              type="button"
+              tabIndex={-1}
+              className="ts-text-btn ts-lessons"
+              aria-label="Lessons"
+              hint={`Change lesson: ${view.title}`}
+              onClick={onLessons}
+            >
+              <span className="ts-lessons__label">
+                <TrainingChevron back /> Lessons
+              </span>
+              <span className="ts-lessons__title">{view.title}</span>
+              <svg
+                className="ts-lessons__arrow"
+                width="9"
+                height="6"
+                viewBox="0 0 9 6"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path fill="currentColor" d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1H5v1H4V5H3V4H2V3H1V2H0z" />
+              </svg>
+            </HoverHintButton>
+            {authoring && (
+              <button
                 type="button"
                 tabIndex={-1}
-                aria-pressed={selected}
-                aria-label={label}
-                hint={view.awaitsRestart && key === 'solo' ? 'Play at full speed.' : MODE_HINTS[key]}
-                disabled={!enabled || selected}
-                onClick={() => {
-                  closePage();
-                  run();
-                }}
+                className="ts-text-btn"
+                aria-expanded={recorderOpen}
+                onClick={() => setPage(recorderOpen ? null : 'recorder')}
               >
-                {label}
+                Recorder
+              </button>
+            )}
+            {restartKey}
+            {canFold && (
+              <HoverHintButton
+                type="button"
+                tabIndex={-1}
+                className="ts-icon-btn ts-fold-key"
+                aria-label="Collapse lesson panel"
+                aria-expanded={true}
+                onClick={() => fold(true)}
+              >
+                <StripGlyphIcon glyph="collapse" />
               </HoverHintButton>
-            );
-          })}
-        </fieldset>
-        {(readTarget || (isDrill && !ready)) && (
-          <HoverHintButton
-            type="button"
-            tabIndex={-1}
-            className="ts-result-key"
-            aria-label={resultLabel}
-            aria-expanded={!!reader}
-            disabled={!readTarget}
-            onClick={() => (reader ? closePage() : readTarget && select(readTarget))}
-          >
-            <span data-outcome={ending ? 'ending' : latest?.outcome}>
-              <StripGlyphIcon glyph="results" />
-            </span>
-            <span className="ts-tool-label">Results</span>
-          </HoverHintButton>
-        )}
-        <HoverHintButton
-          type="button"
-          tabIndex={-1}
-          className="ts-text-btn ts-aids-key"
-          aria-label="Visual aids"
-          aria-expanded={aidsOpen}
-          onClick={() => setPage(aidsOpen ? null : 'aids')}
-        >
-          <LauncherIcon glyph="modifiers" />
-          <span className="ts-tool-label">Visual aids</span>
-        </HoverHintButton>
-      </footer>
+            )}
+            <HoverHintButton
+              type="button"
+              tabIndex={-1}
+              className="ts-text-btn ts-exit"
+              aria-label="Exit lesson"
+              disabled={!actions.exit}
+              onClick={controls.exit}
+            >
+              <span>
+                Exit<span className="ts-exit__context"> lesson</span>
+              </span>
+            </HoverHintButton>
+          </nav>
+          <div className="ts-content">
+            {reader ? (
+              <Results
+                key={reader.id}
+                receipt={reader}
+                view={view}
+                controls={controls}
+                select={select}
+                close={closePage}
+                offers={offersFor?.(reader)}
+                onWatchLesson={onWatchLesson}
+                destinations={destinations}
+              />
+            ) : aidsOpen ? (
+              <div className="ts-options" role="dialog" aria-label="Visual aids">
+                <div className="ts-page-head">
+                  <h3>Visual aids</h3>
+                  <CloseButton tabIndex={-1} aria-label="Close visual aids" onClick={closePage} />
+                </div>
+                <div className="ts-options__group">
+                  {helpOrder(view.mode, view.tracksCycle).map((toggle) => (
+                    // biome-ignore lint/a11y/noLabelWithoutControl: OsrsToggle renders the labelable switch button.
+                    <label key={toggle} className="ts-options__row">
+                      <span>{HELP_LABELS[toggle]}</span>
+                      <OsrsToggle
+                        tabIndex={-1}
+                        checked={view.help[toggle]}
+                        accessibleLabel={HELP_LABELS[toggle]}
+                        onChange={(on) => controls.setHelp(toggle, on)}
+                      />
+                    </label>
+                  ))}
+                  {isDrill && (
+                    <p className="ts-options__note">
+                      {view.tracksCycle
+                        ? "Drills with the cycle tracker, step markers or the ghost don't count."
+                        : "Drills with step markers or the ghost don't count."}
+                    </p>
+                  )}
+                  {sync && (
+                    <p className="ts-options__note">
+                      <b>{sync.lead}</b> {sync.text}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : recorderOpen && AuthoringOptions ? (
+              <div role="dialog" aria-label="Recorder">
+                <Suspense fallback={null}>
+                  <AuthoringOptions {...authoring} world={authorWorld} onWorld={setAuthorWorld} onAction={closePage} />
+                </Suspense>
+              </div>
+            ) : (
+              <>
+                <header
+                  className="ts-identity"
+                  key={hold ? stripMessage(view).flashKey : null}
+                  data-held={!!hold || undefined}
+                >
+                  {hold ? (
+                    <>
+                      <small>Paused</small>
+                      {steps ? <HoldSteps steps={steps} skipped={skipped} /> : <h2>{hold.prompt}</h2>}
+                      {wrong && <p>{wrong}</p>}
+                      {hold.tip && <small className="ts-tip">{hold.tip}</small>}
+                    </>
+                  ) : (
+                    <>
+                      {(watchEnded || guidedDone) && (
+                        <small>{watchEnded ? 'Example finished' : 'Guided finished'}</small>
+                      )}
+                      {mode === 'review' && (
+                        <small>
+                          {finished ? 'Review finished' : 'Review'}
+                          {reviewed && ` · ${receiptTitle(reviewed, view.sectionNames)}`}
+                        </small>
+                      )}
+                      {mode === 'review' && view.review?.evidence ? (
+                        <h2>{view.review.evidence}</h2>
+                      ) : (
+                        <h2 className="ts-lesson-title">{view.title}</h2>
+                      )}
+                      {ready && <small>Choose a mode</small>}
+                      {repeat && phase !== 'verdict' && <small className="ts-repeat">Auto-repeat</small>}
+                      {assist && <small>{assist.text}</small>}
+                      {mode === 'review' && view.review && !finished && <p>{view.review.reason}</p>}
+                      {variation && <small data-testid="training-variation">{variation}</small>}
+                      {endingText && (isDrill || view.awaitsRestart || (guidedDone && !!view.guided?.handedOver)) && (
+                        <p className="ts-ending">
+                          {!view.ending && 'Last fight: '}
+                          {endingText}
+                        </p>
+                      )}
+                      {issue && (
+                        <p className="ts-message" data-tone={issue.tone}>
+                          {issue.lead && <b>{issue.lead} </b>}
+                          {issue.text}
+                        </p>
+                      )}
+                      {miss && view.missed?.tip && <small className="ts-tip">{view.missed.tip}</small>}
+                      <div className="ts-verdict-keys">
+                        {reviewMiss &&
+                          command(
+                            'Review miss',
+                            () => {
+                              if (verdictMiss) {
+                                if (controls.canReview(verdictMiss.id)) controls.review(verdictMiss.id);
+                              } else controls.review();
+                            },
+                            true,
+                          )}
+                        {view.awaitsRestart
+                          ? command('Play again', controls.restart, actions.restart, true)
+                          : repeat &&
+                            phase === 'verdict' && (
+                              <small className="ts-rearm">
+                                Repeats soon<span className="ts-rearm-extra">, or restart now</span>.
+                              </small>
+                            )}
+                      </div>
+                      {phase === 'error' && view.error?.detail && (
+                        <>
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            className="ts-action-key"
+                            aria-expanded={detailsOpen}
+                            onClick={() => setDetailsOpen(!detailsOpen)}
+                          >
+                            Details
+                          </button>
+                          {detailsOpen && <pre className="ts-detail">{view.error.detail}</pre>}
+                        </>
+                      )}
+                    </>
+                  )}
+                </header>
+                {view.cycle && view.help.rhythmBar && showsTrack(view) && (
+                  <div className="ts-rhythm">
+                    <CycleBar
+                      cycle={view.cycle}
+                      prompt={view.prompt}
+                      verdict={cycleVerdict(view, view.cycle)}
+                      running={running}
+                      tickMs={view.tickMs}
+                    />
+                  </div>
+                )}
+                {next && (
+                  <div className="ts-next">
+                    {command(
+                      next === 'guided' ? 'Start Guided' : mode === 'review' ? 'Back to Drill' : 'Start Drill',
+                      next === 'guided' ? controls.startGuided : controls.startDrill,
+                      true,
+                      true,
+                    )}
+                    <p>{MODE_HINTS[next]}</p>
+                    {guidedDone && <small>Try it without help, or turn on Step markers in Visual aids.</small>}
+                  </div>
+                )}
+                {actionsRow && <div className="ts-actions">{actionsRow}</div>}
+                {AuthoringBar && authoring && authoring.authoring.state !== 'idle' && (
+                  <Suspense fallback={null}>
+                    <AuthoringBar {...authoring} optionsOpen={false} world={authorWorld} />
+                  </Suspense>
+                )}
+              </>
+            )}
+          </div>
+          {!page && transport && !finished && <Transport transport={transport} controls={controls} />}
+          <footer className="ts-rail ts-tools">
+            <fieldset className="ts-mode-switch" aria-label="Lesson mode">
+              {modes.map(([key, label, run, enabled]) => {
+                const selected = mode === key && !ready && !guidedDone;
+                return (
+                  <HoverHintButton
+                    key={key}
+                    type="button"
+                    tabIndex={-1}
+                    aria-pressed={selected}
+                    aria-label={label}
+                    hint={view.awaitsRestart && key === 'solo' ? 'Play at full speed.' : MODE_HINTS[key]}
+                    disabled={!enabled || selected}
+                    onClick={() => {
+                      closePage();
+                      run();
+                    }}
+                  >
+                    {label}
+                  </HoverHintButton>
+                );
+              })}
+            </fieldset>
+            {(readTarget || (isDrill && !ready)) && (
+              <HoverHintButton
+                type="button"
+                tabIndex={-1}
+                className="ts-result-key"
+                aria-label={resultLabel}
+                aria-expanded={!!reader}
+                disabled={!readTarget}
+                onClick={() => (reader ? closePage() : readTarget && select(readTarget))}
+              >
+                <span data-outcome={ending ? 'ending' : latest?.outcome}>
+                  <StripGlyphIcon glyph="results" />
+                </span>
+                <span className="ts-tool-label">Results</span>
+              </HoverHintButton>
+            )}
+            <HoverHintButton
+              type="button"
+              tabIndex={-1}
+              className="ts-text-btn ts-aids-key"
+              aria-label="Visual aids"
+              aria-expanded={aidsOpen}
+              onClick={() => setPage(aidsOpen ? null : 'aids')}
+            >
+              <LauncherIcon glyph="modifiers" />
+              <span className="ts-tool-label">Visual aids</span>
+            </HoverHintButton>
+          </footer>
+        </>
+      )}
     </section>
   );
 }

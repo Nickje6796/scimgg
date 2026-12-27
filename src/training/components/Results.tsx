@@ -63,6 +63,7 @@ export function Results({
       <div className="ts-reader">
         {receipt.assisted && <small>Assisted · not counted</small>}
         {receipt.ending && <p className="ts-ending">{receipt.ending}</p>}
+        {receipt.fight && <small>This fight: {receipt.fight}</small>}
         {receipt.reason && <p>{receipt.reason}</p>}
         {receipt.tip && <small className="ts-tip">{receipt.tip}</small>}
         {receipt.outcome === 'miss' && view.reviewableReceipt === receipt.id && (

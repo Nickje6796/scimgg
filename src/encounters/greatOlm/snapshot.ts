@@ -114,6 +114,8 @@ export interface GreatOlmPublicState {
   readonly element?: OlmElementState;
   readonly headDirection: OlmHeadDirection;
   readonly cycleStep: OlmCycleStep;
+  /** Ticks until the head takes that step, 1 to 4: only while the cycle tracker aid is on (`olmShowCycle`). */
+  readonly nextStepIn?: number;
   readonly shiftedAuto: boolean;
   readonly specialIndex: number;
   readonly transitionTicks: number;

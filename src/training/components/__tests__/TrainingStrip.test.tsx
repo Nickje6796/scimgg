@@ -91,6 +91,7 @@ const GHOST_ON = {
   pointer: false,
   stepMarkers: true,
   drillStepMarkers: false,
+  cycleTracker: false,
 } as const;
 
 function guided(overrides: Partial<TrainingSessionView>): TrainingSessionView {
@@ -114,6 +115,7 @@ function mount(view: TrainingSessionView) {
 const strip = () => screen.getByRole('region', { name: /^Lesson:/ });
 
 afterEach(() => {
+  localStorage.clear();
   document.documentElement.removeAttribute(MOBILE_UI_ATTRIBUTE);
 });
 
@@ -342,6 +344,7 @@ describe('Practice console', () => {
           pointer: false,
           stepMarkers: true,
           drillStepMarkers: false,
+          cycleTracker: false,
         },
       }),
     );
@@ -365,6 +368,49 @@ describe('Practice console', () => {
     expect(onLessons).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Exit lesson' }));
     expect(c.exit).toHaveBeenCalledTimes(1);
+  });
+
+  describe('folding', () => {
+    const collapse = () => fireEvent.click(screen.getByRole('button', { name: 'Collapse lesson panel' }));
+    const running = fakeTrainingView({ phase: 'live', mode: 'solo', actions: LIVE_ACTIONS });
+
+    it('folds to one line that keeps Restart, and unfolds again', () => {
+      const { c } = mount(running);
+      collapse();
+      expect(strip()).toHaveAttribute('data-folded');
+      expect(screen.queryByRole('button', { name: 'Drill' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+      expect(c.restart).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Expand lesson panel' }));
+      expect(strip()).not.toHaveAttribute('data-folded');
+      expect(screen.getByRole('button', { name: 'Drill' })).toBeInTheDocument();
+    });
+
+    it('stays folded in the next lesson', () => {
+      const { unmount } = mount(running);
+      collapse();
+      unmount();
+      mount(running);
+      expect(strip()).toHaveAttribute('data-folded');
+    });
+
+    it('still shows a held decision while folded', () => {
+      const { rerender } = mount(running);
+      collapse();
+      const view = guided({ phase: 'holding', guided: { state: 'holding', hold: HOLD } });
+      rerender(<TrainingStrip onLessons={vi.fn()} view={view} controls={controls()} />);
+      expect(strip()).toHaveAttribute('data-folded');
+      expect(strip()).toHaveTextContent(BEATS[0].prompt);
+    });
+
+    it('opens in full when the lesson waits for a choice', () => {
+      const { rerender } = mount(running);
+      collapse();
+      for (const view of [ALL_STATES.ready, ALL_STATES.error]) {
+        rerender(<TrainingStrip onLessons={vi.fn()} view={view} controls={controls()} />);
+        expect(strip()).not.toHaveAttribute('data-folded');
+      }
+    });
   });
 
   describe('error', () => {
@@ -412,6 +458,23 @@ describe('Practice console', () => {
   });
 
   describe('help toggles', () => {
+    it('offers the cycle tracker only in a fight that has one', () => {
+      const { c } = mount(fakeTrainingView({ phase: 'live', actions: LIVE_ACTIONS, tracksCycle: true }));
+      fireEvent.click(screen.getByRole('button', { name: 'Visual aids' }));
+      expect(screen.getByRole('dialog')).toHaveTextContent('Drills with the cycle tracker, step markers or the ghost');
+      fireEvent.click(screen.getByRole('switch', { name: 'Cycle tracker' }));
+      expect(c.setHelp).toHaveBeenCalledWith('cycleTracker', true);
+      cleanup();
+      mount(ALL_STATES.assisted);
+      fireEvent.click(screen.getByRole('button', { name: 'Visual aids' }));
+      expect(screen.queryByRole('switch', { name: 'Cycle tracker' })).toBeNull();
+    });
+
+    it('names the fight a drill played once it is over', () => {
+      mount({ ...ALL_STATES.cycleMiss, played: { name: 'First hit a tick late', index: 0, count: 2 } });
+      expect(screen.getByText('This fight: First hit a tick late')).toBeInTheDocument();
+    });
+
     it('offers only the four drill aids, and sets each one alone', () => {
       const { c } = mount(ALL_STATES.assisted);
       fireEvent.click(screen.getByRole('button', { name: 'Visual aids' }));

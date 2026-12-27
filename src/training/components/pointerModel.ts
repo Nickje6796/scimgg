@@ -148,6 +148,8 @@ export interface PointerFrame {
    * it leaves for the next (Infinity after the last); null while it is not resting on screen.
    */
   readonly rest: number | null;
+  /** The step whose target it rests on (not the one it heads for next); null exactly while `rest` is. */
+  readonly restsOn: number | null;
 }
 
 const HIDDEN: PointerFrame = {
@@ -159,6 +161,7 @@ const HIDDEN: PointerFrame = {
   step: -1,
   pressed: null,
   rest: null,
+  restsOn: null,
 };
 
 export interface PointerFrameInput {
@@ -330,18 +333,22 @@ export function pointerFrameAt({
       step: active,
       pressed,
       rest: null,
+      restsOn: null,
     };
   }
   let rest: number | null = null;
+  let restsOn: number | null = null;
   if (progress === 0 && from.step !== null) {
     // Still on what it pressed before, until it sets off: since it arrived there, as it left for it.
     const before = taken[taken.indexOf(from.step) - 1];
     const previous = schedule[from.step];
+    restsOn = from.step;
     rest = start - arrivedAt(previous, leaveTime(schedule, before, previous));
   } else if (progress === 1 && !dragging) {
+    restsOn = active;
     rest = restLength(schedule, active, next, pressPoint, resolve) - arrive;
   }
-  return { placement: 'on', x: point.x, y: point.y, angle: 0, press, step: active, pressed, rest };
+  return { placement: 'on', x: point.x, y: point.y, angle: 0, press, step: active, pressed, rest, restsOn };
 }
 
 /** When the pointer may set off for `step`, the step after `previous` (the first when undefined). */

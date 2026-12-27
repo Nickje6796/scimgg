@@ -4,7 +4,7 @@ import type { RunCharacterization } from '../../../../test/helpers/runCharacteri
 export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacterization>> = {
   'acid from the barrier': {
     ticks: 260,
-    state: '91ae9885',
+    state: '19966cc9',
     damage: 'cfeacd72',
     events: '55573522',
     log: '7fc42623',
@@ -12,7 +12,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'flame on the west wall': {
     ticks: 260,
-    state: '29e47287',
+    state: 'ee1679b1',
     damage: '4ddafcb6',
     events: '2d69ac01',
     log: '77e9d799',
@@ -20,7 +20,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'crystal on the east wall': {
     ticks: 260,
-    state: '6543c378',
+    state: '24e6ff06',
     damage: 'a4394637',
     events: '76f226ed',
     log: '854880e5',
@@ -28,7 +28,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'the empowered phase': {
     ticks: 360,
-    state: '7853a580',
+    state: '8e3daa06',
     damage: 'a9d3c44a',
     events: '8d38f744',
     log: '923b79b6',
@@ -36,7 +36,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'the Head Phase': {
     ticks: 260,
-    state: '1f907920',
+    state: 'f791ada8',
     damage: 'b874dd72',
     events: '5602c8f4',
     log: '3b336f2b',
@@ -44,7 +44,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'a whole fight': {
     ticks: 324,
-    state: '8391662a',
+    state: 'd63e5852',
     damage: '091ba374',
     events: '9502048d',
     log: '6d459958',
@@ -52,7 +52,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'the mage hand dead, practice triggers': {
     ticks: 260,
-    state: '284aeccd',
+    state: '05507a03',
     damage: 'f11ff0f5',
     events: 'c6533702',
     log: 'a6693237',
@@ -60,7 +60,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'a mortal': {
     ticks: 36,
-    state: '4ff25399',
+    state: '08619403',
     damage: '0ce4b8f2',
     events: '8ee27e3d',
     log: 'b5ee6745',
@@ -68,7 +68,7 @@ export const SOLO_OLM_CHARACTERIZATIONS: Readonly<Record<string, RunCharacteriza
   },
   'no special attacks': {
     ticks: 160,
-    state: '861d5782',
+    state: '4936ef46',
     damage: 'e8a6714b',
     events: '6fa3e2da',
     log: 'a65e82d3',

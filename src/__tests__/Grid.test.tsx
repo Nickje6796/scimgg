@@ -20,7 +20,8 @@ import { WorkspaceDockContext } from '../contexts/WorkspaceDockContext';
 import { GamePanelTabStore } from '../core/gamePanelTabStore';
 import type { ReplayCursorTrack } from '../core/ReplayRecorder';
 import type { ReplayPresentationState } from '../core/replayPresentation';
-import type { SimulationEngine } from '../core/SimulationEngine';
+import { SimulationEngine } from '../core/SimulationEngine';
+import { GreatOlmEncounter } from '../encounters/greatOlm/GreatOlmEncounter';
 import { LOBBY_BOSS_NPCS, LOBBY_NPC_ENCOUNTERS } from '../encounters/lobby/metadata';
 import { encounterDefaultCamera } from '../encounters/presentationModules';
 import { YAMA_START_POS } from '../encounters/yamaP3/constants';
@@ -430,6 +431,52 @@ describe('Grid', () => {
     rerender(<Grid {...inferno} simulationState={at(0, '30')} />);
     const waves = encounterDefaultCamera('inferno', { infernoStartWave: '30' });
     expect(view()).toEqual({ yaw: waves.yaw, pitch: waves.pitch, fovScale: waves.zoom ?? OSRS_DEFAULT_FOV_SCALE });
+  });
+
+  it('turns to Olm’s wall once as a demonstration opens, and leaves the camera to the player after', () => {
+    const shown = (side: 'east' | 'west') => {
+      const encounter = new GreatOlmEncounter();
+      const engine = new SimulationEngine({ encounter, combatSeed: 1 });
+      engine.reset(undefined, undefined, { olmSide: side, olmStartPhase: '2' });
+      return engine.getState();
+    };
+    const east = shown('east');
+    const west = shown('west');
+    const olm = { ...gridProps, rendererType: 'webgl' as const, encounterKind: 'great_olm' };
+    const { rerender } = render(<Grid {...olm} simulationState={{ ...east, currentTick: 5 }} />);
+    const projection = viewportProps.current?.projection3D;
+    if (!projection) throw new Error('Expected the 3D viewport props');
+    const view = () => {
+      const { yaw, pitch, fovScale } = projection.getCameraState();
+      return { yaw, pitch, fovScale };
+    };
+    projection.updateCamera({ yaw: 10, pitch: -40, fovScale: 300 });
+    const first = {};
+    const demo = (demonstration: object | null, state?: SimulationState) => (
+      <Grid
+        {...olm}
+        simulationState={{ ...east, currentTick: 5 }}
+        demonstration={demonstration}
+        {...(state && { sceneState: state })}
+      />
+    );
+    // Played in the fight itself, with no frame of its own.
+    rerender(demo(first));
+    expect(view()).toEqual({ yaw: 270, pitch: -40, fovScale: 300 });
+
+    projection.updateCamera({ yaw: 33 });
+    rerender(demo(first, { ...east, currentTick: 7 }));
+    expect(view().yaw).toBe(33);
+
+    // Another lesson, on the other wall; then a drill, which never turns it.
+    rerender(demo({}, { ...west, currentTick: 6 }));
+    expect(view().yaw).toBe(90);
+    projection.updateCamera({ yaw: 33 });
+    rerender(demo(null));
+    expect(view().yaw).toBe(33);
+    // The same demonstration opened again.
+    rerender(demo(first, { ...east, currentTick: 6 }));
+    expect(view().yaw).toBe(270);
   });
 
   it('opens a Retry Wave made during the wave 68 to 69 cutscene on wave 69’s view, not the cutscene’s leftovers', () => {

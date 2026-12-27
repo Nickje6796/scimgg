@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { Activity, createElement, type ReactNode, StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AudioEngine, EventAudioPlayer, FrameSoundTracker } from '../../audio';
 import { prayerFlickTimeline } from '../../components/prayerFlickTimeline';
@@ -422,6 +422,22 @@ describe('useTraining over the live wiring', () => {
     expect(engine.currentTick).toBe(SEEK_TICK);
   });
 
+  it('closes the lesson when the effects run again on the kept state, as a hot update does', async () => {
+    let mode: 'visible' | 'hidden' = 'visible';
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(Activity, { mode, children });
+    const { result, rerender } = renderHook(useHarness, { initialProps: props, wrapper });
+    act(() => result.current.sim.setEngine(engineFor(prayerSwitch)));
+    act(() => result.current.training.startTech(prayerSwitch.id, 'solo'));
+    await settle();
+    expect(result.current.training.active).toBe(true);
+    mode = 'hidden';
+    rerender({ ...props });
+    mode = 'visible';
+    rerender({ ...props });
+    expect(result.current.training.active).toBe(false);
+    expect(result.current.training.view).toBeNull();
+  });
+
   it("enters another encounter's Tech first and prepares its start phase there, as for Yama", async () => {
     props = { ...props, settled: 'lobby' };
     const { result, rerender } = render();
@@ -511,8 +527,11 @@ describe('useTraining over the live wiring', () => {
   it('has the demonstrator say the ghost’s prompts in Watch, and nothing in a drill', async () => {
     const { result, rerender } = render();
     expect(result.current.training.playerSpeech).toBeNull();
+    expect(result.current.training.demonstration).toBeNull();
     act(() => result.current.training.startTech(prayerSwitch.id, 'watch'));
     await settle();
+    const { demonstration } = result.current.training;
+    expect(demonstration).not.toBeNull();
     const said = result.current.training.playerSpeech;
     const track = result.current.training.pointer.getTrack()!;
     expect(said).toEqual({
@@ -525,8 +544,10 @@ describe('useTraining over the live wiring', () => {
     expect(result.current.training.playerSpeech?.lines).toBe(said!.lines);
     rerender(props);
     expect(result.current.training.playerSpeech?.lines).toBe(said!.lines);
+    expect(result.current.training.demonstration).toBe(demonstration);
     act(() => result.current.training.startTech(prayerSwitch.id, 'solo'));
     await settle();
+    expect(result.current.training.demonstration).toBeNull();
     expect(result.current.training.playerSpeech).toBeNull();
     act(() => result.current.training.end());
     expect(result.current.training.playerSpeech).toBeNull();

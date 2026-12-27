@@ -10,7 +10,7 @@ A contributor writes that object once, and the framework derives every way of te
 |---|---|---|
 | **Watch** | The example is played on the learner's own character, with a visible mouse pointer. The learner can pause, step, scrub and replay. | Never |
 | **Guided** | The learner plays. The fight stops on each decision until the learner answers it with the real control. | Never |
-| **Drill** | The learner plays at full speed, and each attempt or cycle is judged. | When played without the ghost or Drill step markers |
+| **Drill** | The learner plays at full speed, and each attempt or cycle is judged. | When played without the ghost, Drill step markers or a cycle tracker |
 
 **Review**, opened from a Drill miss, replays the learner's own frames of that miss. All four run on
 the simulator's ordinary engine and encounter code through one session object, so what a learner
@@ -525,8 +525,8 @@ disagree: where Guided declines a hold, no prompt for it is shown in a Drill eit
 
 ### Judging and results
 
-- **Assisted.** The ghost and Drill step markers change what a drill is. A unit played with either
-  on is assisted: it is shown, marked as assisted, and not stored as progress (`countUnit`). A
+- **Assisted.** The ghost, Drill step markers and a cycle tracker change what a drill is. A unit
+  played with any of them on is assisted: it is shown, marked as assisted, and not stored as progress (`countUnit`). A
   unit's assisted status freezes once its result can no longer change (`JudgeUpdate.final`).
 - **Receipts.** Each settled unit files a frozen `ResultReceipt` in a session-owned list of at most
   `RECEIPT_LIMIT`: its outcome (clean, miss or interrupted), a miss's reason and tip, up to
@@ -538,7 +538,8 @@ disagree: where Guided declines a hold, no prompt for it is shown in a Drill eit
   view carries the wait (`verdictWaitMs`). A restart never waits.
 - **Guided's end.** A Guided run played through is set up again and waits on the ready state
   (`GuidedView.playedThrough`). One that ended before its authored end is set up again and guided
-  from its first decision, with a note saying why.
+  from its first decision, with a note saying why. So is one whose lesson starts over on a miss
+  (`Guidance.startsOver`): a short lap where every step needs the one before it.
 
 ### Timing and reading rules
 
@@ -658,6 +659,10 @@ How the chooser fits the app's modals is in [Modal family](modal-family.md).
 Each presenter reads the session's view or its example track and draws. None of them reaches
 input, picking, audio, the camera or a recording.
 
+The camera is the player's, with one exception: as Watch or a preview opens, `Grid` turns it once to
+the side the shown fight is on, for an encounter whose module declares a `stateCamera` (Olm's wall).
+Zoom and tilt stay as they were, and the player can turn it away again.
+
 | Presenter | Shows | Fed by | Drawn by |
 |---|---|---|---|
 | **Rail** | The lesson's title, mode switch, prompt, rhythm of the current cycle, notes and misses | `TrainingSessionView` through `stripModel.ts` | `components/TrainingStrip.tsx`, `CycleBar.tsx`, `Transport.tsx` |
@@ -666,6 +671,7 @@ input, picking, audio, the camera or a recording.
 | **Step markers** | One marked tile with an arrow over it, at a ground-click decision; at a click on a scenery object, the arrow alone over the object | `TrainingSessionView.stepMarks` and `objectMarks` through `src/hooks/trainingStepMarks.ts` | `src/render/ghost/stepMarks.ts`, `stepArrow.ts` |
 | **Pointer** | The demonstration's visible mouse, in Watch and the preview | `pointerCues` in `pointer.ts`, resolved on screen by `src/hooks/trainingPointer.ts` | `components/TrainingPointer.tsx`, `pointerModel.ts` |
 | **Ghost** | The example as a translucent second player beside the learner | `ExampleTrack` through `src/hooks/trainingGhost.ts` | `src/render/ghost/GhostActor.ts` |
+| **Cycle tracker** | Where the boss is in its cycle, and where the learner's own hits fall in it. Only for an encounter whose `trainingMenu.cycleTracker` is set, and off by default | The encounter's snapshot | The encounter's own component, such as `encounters/greatOlm/OlmCycleTracker.tsx` |
 | **Overhead lines** | A decision's line over the example's figure; a state label over the learner | `spokenLines` through `src/hooks/trainingSpeech.ts` | The overhead speech overlay |
 
 - **Marked tiles** stand in for the encounter's tile packs while training runs: from a preview or

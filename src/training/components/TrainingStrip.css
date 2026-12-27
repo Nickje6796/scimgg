@@ -37,6 +37,24 @@
   margin-left: auto;
   margin-right: 4px;
 }
+.ts-session-nav .ts-fold-key {
+  margin-left: auto;
+}
+.ts-session-nav .ts-restart-key + .ts-fold-key {
+  margin-left: 0;
+}
+/* Folded: one line, as wide as its words, with a held decision under it. */
+.training-strip[data-folded] {
+  width: max-content;
+  max-width: var(--ts-width, 336px);
+  container-type: normal;
+}
+.training-strip[data-folded] .ts-session-nav:last-child {
+  border-bottom: 0;
+}
+.training-strip[data-folded] .ts-restart-key {
+  margin: 0 0 0 4px;
+}
 .ts-lessons__title,
 .ts-lessons__arrow {
   display: none;

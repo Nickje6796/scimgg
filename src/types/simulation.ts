@@ -76,6 +76,7 @@ export interface MechanicsConfig {
   olmSpecials?: boolean;
   olmMageHandDead?: boolean;
   olmShowFov?: boolean;
+  olmShowCycle?: boolean;
   /** General Graardor: his attacks. Off leaves him chasing without swinging. */
   bandosBossAttacks?: boolean;
   /** General Graardor: whether the three sergeants appear. A run-start setup choice. */
@@ -172,6 +173,7 @@ export const BOOLEAN_MECHANICS_KEYS = [
   'olmSpecials',
   'olmMageHandDead',
   'olmShowFov',
+  'olmShowCycle',
   'bandosBossAttacks',
   'bandosSergeants',
   'wardensInsanity',

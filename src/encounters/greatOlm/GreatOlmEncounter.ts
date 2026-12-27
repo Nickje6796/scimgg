@@ -4071,6 +4071,7 @@ export class GreatOlmEncounter implements Encounter {
       element: this.element,
       headDirection: this.headDirection,
       cycleStep: this.cycleStep,
+      ...(ctx.mechanics.olmShowCycle === true ? { nextStepIn: this.headActionTimer } : {}),
       shiftedAuto: this.shiftedAuto,
       specialIndex: this.specialIndex,
       transitionTicks: this.transitionTicks,

@@ -183,6 +183,8 @@ export interface Situation {
      * introduces the mechanics): a chooser lists topics in this order (`topicOrder`).
      */
     readonly topics: Readonly<Record<string, string>>;
+    /** The app has a cycle tracker for this fight: its lessons offer it among the visual aids. */
+    readonly cycleTracker?: true;
   };
   /** The encounter constructor config (a contract's invocations); the engine must have been built with it. */
   readonly options?: Readonly<Record<string, unknown>>;
@@ -210,6 +212,11 @@ export interface Signal {
 /** A signal a section's cycles start on, with how many ticks a section waits for it before timing out. */
 export interface Opportunity extends Signal {
   readonly within: number;
+  /**
+   * Matched on the first sample after the seek only: a section that opens as the learner takes over, whose
+   * worlds hand over on different ticks. `matches` is still asked there.
+   */
+  readonly onTakeover?: true;
 }
 
 export interface CycleContext {
@@ -556,6 +563,12 @@ export interface BeatContext extends WorldContext {
  * diverges says so here.
  */
 export interface Guidance {
+  /**
+   * A miss leaves nothing of the example's to guide, as in a short lap where every step needs the one
+   * before it: Guided says the miss, sets the fight up again and guides from the first decision. Absent:
+   * the miss is said and every later decision is held as before.
+   */
+  readonly startsOver?: true;
   /** Undefined: the input applies. */
   readonly applies?: (beat: BeatContext) => BeatApplicability | undefined;
   /**

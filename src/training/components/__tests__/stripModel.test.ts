@@ -275,6 +275,7 @@ describe('Guided and the ghost', () => {
       pointer: true,
       stepMarkers: true,
       drillStepMarkers: false,
+      cycleTracker: false,
     } as const;
     const ghostOff = { ...ghostOn, ghost: false } as const;
     // Drill and Guided: only with the ghost on, and then it says the ghost is hidden.
