@@ -102,6 +102,11 @@ export interface MechanicsConfig {
   doomAttacks?: boolean;
   /** Doom of Mokhaiotl: demonic larvae. Off, none drop. */
   doomLarvae?: boolean;
+  /** Ocellus: the quadrant ('1' to '3') and the attacks repeated ('rotation' | 'sweep' | 'spin' | 'untether' | 'insolence'). Run-start choices. */
+  ocellusQuadrant?: string;
+  ocellusAttacks?: string;
+  /** Ocellus: practice cues for the Void Spin's prayer timing, which the game does not have. */
+  ocellusCues?: boolean;
   /** Awakened Vardorvis: axe waves, head volleys and the Strangle. Off, no new one starts. */
   vardorvisAxes?: boolean;
   vardorvisHeads?: boolean;
@@ -191,6 +196,7 @@ export const BOOLEAN_MECHANICS_KEYS = [
   'verzikP3Specials',
   'verzikPurpleNylocas',
   'leviathanTornado',
+  'ocellusCues',
 ] as const;
 
 export const BOOLEAN_MECHANICS_KEY_SET: ReadonlySet<string> = new Set(BOOLEAN_MECHANICS_KEYS);

@@ -2894,6 +2894,51 @@ const doomBudgetInventory = parseInventoryFromSetup([
   { id: 27281 }, // 28 Divine rune pouch
 ]);
 
+// Ocellus's third phase. The weapons are the first tiers of the Wiki's "Ocellus Phase 3/4 (Reduced Defence)" table
+// (https://oldschool.runescape.wiki/w/The_Fractured_Archive/Strategies?oldid=15441574): the Scythe of Vitur, then
+// Inquisitor's mace. The armor is the sets the other melee presets wear for each, and the inventory simulator policy:
+// a tank practicing alone needs potions and food, not the raid's switches.
+const ocellusInventory = parseInventoryFromSetup([
+  { id: 23685 }, // Divine super combat potion(4)
+  ...Array.from({ length: 6 }, () => ({ id: 3024 })), // Super restore(4)
+  ...Array.from({ length: 6 }, () => ({ id: 6685 })), // Saradomin brew(4)
+  ...Array.from({ length: 15 }, () => ({ id: 13441 })), // Anglerfish
+]);
+EQUIPMENT_PRESETS.ocellus = {
+  scythe: {
+    name: 'Max (Scythe of Vitur)',
+    equipment: {
+      head: 26382, // Torva full helm
+      cape: 21295, // Infernal cape
+      amulet: 29801, // Amulet of rancour
+      weapon: 22325, // Scythe of Vitur
+      body: 26384, // Torva platebody
+      legs: 26386, // Torva platelegs
+      hands: 22981, // Ferocious gloves
+      boots: 31097, // Avernic treads (max)
+      ring: 28307, // Ultor ring
+    },
+    inventory: ocellusInventory,
+  },
+  mace: {
+    name: "Inquisitor's mace",
+    equipment: {
+      head: 24419, // Inquisitor's great helm
+      cape: 21295, // Infernal cape
+      amulet: 29801, // Amulet of rancour
+      weapon: 24417, // Inquisitor's mace
+      shield: 22322, // Avernic defender
+      body: 24420, // Inquisitor's hauberk
+      legs: 24421, // Inquisitor's plateskirt
+      hands: 22981, // Ferocious gloves
+      boots: 31097, // Avernic treads (max)
+      ring: 28307, // Ultor ring
+    },
+    inventory: ocellusInventory,
+  },
+  naked: NO_EQUIPMENT_FALLBACK,
+};
+
 EQUIPMENT_PRESETS.doom = {
   max_tbow: {
     name: 'Max (Twisted bow)',

@@ -89,6 +89,7 @@ const AWAITING_MONSTER_DATA_SYNC: Readonly<Record<number, string>> = {
   8384: 'Nylocas Athanatos (ATHANATOS_STATS in encounters/verzik/PhaseTwoCombat.ts)',
   8385: 'Nylocas Matomenos (MATOMENOS_STATS in encounters/verzik/PhaseTwoCombat.ts)',
   11762: "Tumeken's Warden (WARDEN_BASE_STATS in npcs/wardens/constants.ts)",
+  16677: 'Ocellus, phase 3 (ocellusFormulaStats in npcs/ocellus/constants.ts)',
 };
 
 describe('monsterData', () => {

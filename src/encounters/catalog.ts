@@ -90,6 +90,7 @@ export const VARDORVIS_KIND = 'vardorvis';
 export const BANDOS_KIND = 'bandos';
 export const WARDENS_KIND = 'wardens';
 export const DOOM_KIND = 'doom';
+export const OCELLUS_KIND = 'ocellus';
 
 export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 2: the `set-opening-style` command (a recorded encounter command) was removed. 1 plays back only.
@@ -200,6 +201,7 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // its rebuilt state could never match. A default start is unchanged. Version 1 plays back only.
   { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 2 },
   { kind: 'xarpus', variantKinds: [], slug: 'xarpus', registered: true, replayVersion: 1 },
+  { kind: OCELLUS_KIND, variantKinds: [], slug: 'ocellus', registered: true, replayVersion: 1 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

@@ -48,6 +48,7 @@ import {
   DUKE_KIND,
   isRetiredEncounterKind,
   LEVIATHAN_KIND,
+  OCELLUS_KIND,
   VARDORVIS_KIND,
   WARDENS_KIND,
 } from '../src/encounters/catalog';
@@ -67,6 +68,7 @@ import { PATHFINDER_ID } from '../src/encounters/leviathan/pathfinder';
 import { TORNADO_ID } from '../src/encounters/leviathan/tornado';
 import { LOBBY_BOSS_NPCS } from '../src/encounters/lobby/metadata';
 import { encounterControlsForKind, encounterEnablesIntro, resolveEncounterEntry } from '../src/encounters/modules';
+import { OCELLUS_CUES_KEY, OCELLUS_QUADRANT_KEY } from '../src/encounters/ocellus/controls';
 import { encounterDefaultCamera, encounterPresentationModuleForKind } from '../src/encounters/presentationModules';
 import { ALL_ENCOUNTER_KINDS, encounterRegistry } from '../src/encounters/registry';
 import { createSimulationEngineForNewRun } from '../src/encounters/simulationEngineFactory';
@@ -191,6 +193,8 @@ const ENCOUNTER_DYNAMIC_COVERAGE: Readonly<Record<string, readonly string[]>> = 
   great_olm: [...fightAndDeath('great_olm'), 'great_olm commands', 'great_olm douse'],
   // The respawn preset: Graardor appears after the lead-in and the sergeants attack within the fight.
   bandos: fightAndDeath('bandos'),
+  // Three specials in turn on the first quadrant; he never dies in practice.
+  [OCELLUS_KIND]: ['startup ocellus', 'ocellus specials'],
   verzik: ['startup verzik', 'verzik phase transition and forced movement', ...fightAndDeath('verzik')],
   // From the enrage, so the run brings his heal, the collapse and every phantom.
   [WARDENS_KIND]: ['wardens enrage start', ...fightAndDeath(WARDENS_KIND)],
@@ -522,6 +526,7 @@ it('serves every archive, config entry and texture the production runtime asks t
     await runDoomDeepDelve();
     await runLeviathanEnrage();
     await runWardensEnrage();
+    await runOcellusSpecials();
     await runVerzik();
     await runItemActions();
     await runEquipment();
@@ -2055,6 +2060,31 @@ async function runWardensEnrage(): Promise<void> {
       const { encounter } = session.engine.getState();
       scenario.require(encounter.kind === 'wardens' && encounter.state.rowsStanding <= 8, 'a row has fallen');
       scenario.require(npcAttacks > 0, `${npcAttacks} attacks or hits on the player over 30 ticks`);
+    } finally {
+      session.scene.dispose?.();
+    }
+  });
+}
+
+/** Ocellus's whole rotation on the third quadrant: ruins, three explosions, and what each special draws and plays. */
+async function runOcellusSpecials(): Promise<void> {
+  await runner.run('encounter dynamics', 'ocellus specials', async (scenario) => {
+    const session = await openArmed(OCELLUS_KIND, {
+      mechanics: { ...fightMechanicsFor(OCELLUS_KIND), [OCELLUS_QUADRANT_KEY]: '3', [OCELLUS_CUES_KEY]: true },
+    });
+    const { compositor, engine } = session;
+    try {
+      const rules = need(encounterPresentationModuleForKind(session.kind)?.audioRules, 'Ocellus sound rules');
+      compositor.setEventAudioPlayer(new EventAudioPlayer(soundReadingEngine, rules));
+      const specials = new Set<string>();
+      for (let tick = 0; tick < 150; tick++) {
+        fightFor(session, 1);
+        const { encounter } = engine.getState();
+        if (encounter.kind === 'ocellus' && encounter.state.special) specials.add(encounter.state.special.kind);
+      }
+      scenario.require(specials.has('spin'), 'Void Spin was used');
+      scenario.require(specials.has('untether'), 'Untether was used');
+      scenario.require(specials.has('insolence'), 'Insolence was used');
     } finally {
       session.scene.dispose?.();
     }

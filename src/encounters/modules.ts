@@ -38,6 +38,7 @@ import {
   DUKE_KIND,
   LEGACY_DUKE_KIND,
   LEVIATHAN_KIND,
+  OCELLUS_KIND,
   VARDORVIS_KIND,
   WARDENS_KIND,
 } from './catalog';
@@ -65,6 +66,9 @@ import { LEVIATHAN_MAP_SQUARE } from './leviathan/constants';
 import { LEVIATHAN_CONTROLS } from './leviathan/controls';
 import { LeviathanEncounter } from './leviathan/LeviathanEncounter';
 import { LOBBY_ARRIVAL_TILE, LobbyEncounter } from './lobby/LobbyEncounter';
+import { OCELLUS_COLLISION_SEED, OCELLUS_MAP_LEVEL, OCELLUS_MAP_SQUARE, OCELLUS_POSITIONS } from './ocellus/constants';
+import { buildOcellusControls } from './ocellus/controls';
+import { OcellusEncounter } from './ocellus/OcellusEncounter';
 import { LEGACY_SLUG_TO_KIND } from './slugs';
 import { SOL_MAP_SQUARE, SOL_PLAYER_START } from './solHeredit/constants';
 import {
@@ -230,6 +234,15 @@ function createZulrahEncounter(options?: Record<string, unknown>): Encounter {
  */
 function createBandosEncounter(options?: Record<string, unknown>): Encounter {
   return new BandosEncounter(parseBandosOptions(options));
+}
+
+/** Ocellus's run setup is mechanics and his run seed an encounter seed, so options are refused, as the Doom's are. */
+function createOcellusEncounter(options?: Record<string, unknown>): Encounter {
+  const unsupported = Object.keys(options ?? {});
+  if (unsupported.length > 0) {
+    throw new TypeError(`Encounter 'ocellus' accepts no constructor options; got: ${unsupported.join(', ')}`);
+  }
+  return new OcellusEncounter();
 }
 
 /** The Doom's run setup is mechanics and its run seed an encounter seed, so options are refused, as the Inferno's are. */
@@ -654,6 +667,22 @@ export const ENCOUNTER_CORE_MODULES: readonly EncounterCoreModule[] = [
       if (!('command' in opening)) return xarpusPhaseInfo(readXarpusStart(opening.mechanics[XARPUS_START_KEY])).opening;
       return opening.command.encounter === 'xarpus' ? xarpusPhaseInfo(opening.command.phase).opening : null;
     },
+  },
+  {
+    kind: OCELLUS_KIND,
+    factory: createOcellusEncounter,
+    descriptor: {
+      kind: OCELLUS_KIND,
+      displayName: 'Ocellus',
+      description: 'Tank Ocellus in phase 3 for as long as you like. Repeat one attack or practice the full rotation.',
+      mapSquare: OCELLUS_MAP_SQUARE,
+      mapLevel: OCELLUS_MAP_LEVEL,
+      playerStart: [OCELLUS_POSITIONS.northEast[0], OCELLUS_POSITIONS.northEast[1] - 1],
+      loadsMapLocs: true,
+      isWorkInProgress: true,
+      collision: { mode: 'auto', seed: [...OCELLUS_COLLISION_SEED] },
+    },
+    controls: buildOcellusControls(),
   },
 ];
 

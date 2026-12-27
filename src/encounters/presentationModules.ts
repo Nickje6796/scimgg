@@ -19,6 +19,7 @@ import { doomAudioRules } from '../audio/doomAudioRules';
 import { dukeAudioRules } from '../audio/dukeAudio';
 import type { SoundRules } from '../audio/EventAudioPlayer';
 import { leviathanAudioRules } from '../audio/leviathanAudioRules';
+import { ocellusAudioRules } from '../audio/ocellusAudioRules';
 import { olmAudioRules } from '../audio/olmAudioRules';
 import { solHereditAudioRules } from '../audio/solHereditAudioRules';
 import { vardorvisAudioRules } from '../audio/vardorvisAudioRules';
@@ -37,6 +38,7 @@ import { DOOM_NPC_ID } from '../npcs/doom/actors';
 import { DUKE_NPC_ID } from '../npcs/duke/duke';
 import { ZUK_NPC_ID, ZUK_SEQS } from '../npcs/inferno/constants';
 import { LEVIATHAN_NPC_ID } from '../npcs/leviathan/leviathan';
+import { OCELLUS_NPC_ID, OCELLUS_SEQS } from '../npcs/ocellus/constants';
 import { OLM_HEAD_NPC_ID, OLM_LOC_FIGURE } from '../npcs/olm/constants';
 import { VARDORVIS_NPC_ID } from '../npcs/vardorvis/vardorvis';
 import { ZULRAH_RANGED_NPC_ID, ZULRAH_SEQS } from '../npcs/zulrah/constants';
@@ -58,7 +60,15 @@ import type { NpcType } from '../rs/config/npctype/NpcType';
 import { YAMA_NPC_ID } from '../rs/model/NpcModelLoader';
 import type { SceneNpcHighlight } from '../types/npcHighlight';
 import type { Coordinate, MechanicsConfig } from '../types/simulation';
-import { BANDOS_KIND, DOOM_KIND, DUKE_KIND, LEVIATHAN_KIND, VARDORVIS_KIND, WARDENS_KIND } from './catalog';
+import {
+  BANDOS_KIND,
+  DOOM_KIND,
+  DUKE_KIND,
+  LEVIATHAN_KIND,
+  OCELLUS_KIND,
+  VARDORVIS_KIND,
+  WARDENS_KIND,
+} from './catalog';
 import { FIRST_COLOSSEUM_WAVE, LAST_COLOSSEUM_WAVE } from './colosseum/waves/waveTable';
 import { DOOM_SEQS } from './doom/constants';
 import { doomNpcHighlights } from './doom/trueTiles';
@@ -477,6 +487,28 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
     },
     // The Earthen shield tiles option.
     npcHighlights: doomNpcHighlights,
+  },
+  {
+    // The common scene: the room and what his attacks leave are scene objects (`encounters/ocellus/sceneObjects.ts`).
+    kind: OCELLUS_KIND,
+    audioRules: ocellusAudioRules,
+    // Facing north from the tank's tile on his south side. Simulator policy.
+    defaultCamera: { yaw: 0, pitch: -50, zoom: 260 },
+    presentation: {
+      title: 'Ocellus',
+      section: 'Raids',
+      tagline: 'The Fractured Archive · Final Boss',
+      setupContext: 'The Fractured Archive',
+      librarySummary: 'The Fractured Archive · Phase 3',
+      entryName: 'Phase 3 tank practice',
+      blurb: 'Tank his third phase: the sweeps, Void Spin, Untether and Insolence.',
+      wikiUrl: 'https://oldschool.runescape.wiki/w/The_Fractured_Archive/Strategies#Ocellus_-_phase_3',
+      portrait: {
+        npcTypeId: OCELLUS_NPC_ID,
+        idleSeqId: OCELLUS_SEQS.idle,
+        framing: { yaw: -25, pitch: -8, focusHeight: 0.78, span: 0.6 },
+      },
+    },
   },
   {
     // The common scene: the cues are `encounter_visual`, and the render config (`encounters/renderConfigs.ts`)

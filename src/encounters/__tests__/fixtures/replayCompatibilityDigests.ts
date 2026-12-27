@@ -967,4 +967,8 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=38,xarpus=1': '0dfaadcb',
     'engine=39,xarpus=1': '0dfaadcb',
   },
+  'ocellus/first-void-spin': {
+    'engine=37,ocellus=1': 'd517c389',
+    'engine=39,ocellus=1': 'd517c389',
+  },
 };

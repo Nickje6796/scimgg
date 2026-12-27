@@ -19,6 +19,7 @@ import { ARDER_MUSCA_POISON_ITEM_ID, WATERING_CAN_DOSE_ITEM_IDS, WATERING_CAN_EM
 import { RUNE } from '../../data/spellRunes';
 import { DUKE_NPC_ID, WARDEN_ID } from '../../npcs/duke/duke';
 import { LEVIATHAN_ID } from '../../npcs/leviathan/leviathan';
+import { OCELLUS_ACTOR_ID } from '../../npcs/ocellus/constants';
 import { OLM_LEFT_CLAW_ACTOR_ID, OLM_SPOTANIMS } from '../../npcs/olm/constants';
 import { VARDORVIS_ID } from '../../npcs/vardorvis/vardorvis';
 import type { PlayerEquipment } from '../../rs/model/PlayerModelLoader';
@@ -1634,6 +1635,31 @@ const SCENARIOS: readonly Scenario[] = [
       if (snapshot.kind !== 'doom') throw new Error('Expected a Doom run');
       expect(snapshot.state).toMatchObject({ stage: 'complete' });
       expect(dealtTo(run, DOOM_BOSS_ID).length, 'the Doom was attacked').toBeGreaterThan(0);
+    },
+  },
+  {
+    // The first quadrant's opening into its first Void Spin: attacks on him, a sweep stepped out of, and the
+    // prayer turned off on the flash and back on at the sawblade.
+    id: 'ocellus/first-void-spin',
+    kind: 'ocellus',
+    mechanics: { infiniteHealth: true },
+    seeds: { encounterSeed: 0x0e000001 },
+    combatSeed: 0x0e000002,
+    startPosition: [36, 45],
+    equipment: { weapon: BOW_OF_FAERDHINEN },
+    ticks: 40,
+    script: {
+      2: { actions: [protect(PrayerType.ProtectMelee)] },
+      3: { actions: [attack(OCELLUS_ACTOR_ID)] },
+      14: { walk: [37, 45] },
+      16: { walk: [36, 45] },
+      18: { actions: [attack(OCELLUS_ACTOR_ID)] },
+      32: { actions: [protect(null)] },
+      33: { actions: [protect(PrayerType.ProtectMelee)] },
+    },
+    verify(run) {
+      expectExchange(run, /^ocellus$/);
+      expect(last(run).encounter).toMatchObject({ kind: 'ocellus', state: { severedTick: null } });
     },
   },
 ];
