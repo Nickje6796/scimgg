@@ -44,6 +44,12 @@ are local; this release does not include cloud sync or replay sharing.
 
 ## Getting started
 
+**Just want to play on Windows?** Double-click `Play Scim.GG.cmd`. It downloads everything it needs,
+Node.js included, and opens the game in your browser. Nothing has to be installed first. The first
+start takes a few minutes; if you downloaded a ZIP, choose "Extract All" before you start.
+
+To set it up by hand, or on another system:
+
 You need Node.js 24 (recommended; minimum 22.13), npm, a browser with WebGL 2 support, and an
 internet connection for the initial setup.
 

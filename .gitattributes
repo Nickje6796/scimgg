@@ -3,3 +3,7 @@
 
 # Keep the dev script as LF (executable)
 dev text eol=lf
+
+# Windows runs these only reliably with CRLF
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
