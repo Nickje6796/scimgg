@@ -51,6 +51,7 @@ import {
   ZULRAH_RANGED_SPOTANIM_ID,
   ZULRAH_SNAKELING_ORB_SPOTANIM_ID,
   ZULRAH_TAIL,
+  ZULRAH_TAIL_SAFE_TILES,
   zulrahCloudOrbLandTicks,
 } from '../../../npcs/zulrah/constants';
 import { createSnakeling, snakelingDefinition } from '../../../npcs/zulrah/snakeling';
@@ -888,9 +889,13 @@ describe('Zulrah magma tail', () => {
   });
 
   it.each([
+    ['on the wiki safespot by the west', [23, 64]],
+    ['north-west of the west', [24, 64]],
     ['west of the west', [24, 63]],
     ['south-west of the west', [24, 62]],
     ['south of the west', [25, 62]],
+    ['on the wiki safespot by the east', [33, 64]],
+    ['north-east of the east', [32, 64]],
     ['east of the east', [32, 63]],
     ['south-east of the east', [32, 62]],
     ['south of the east', [31, 62]],
@@ -919,6 +924,9 @@ describe('Zulrah magma tail', () => {
     expect(isTailSafeTile(ZULRAH_SPOTS.middle, [32, 62])).toBe(true);
     expect(isTailSafeTile(ZULRAH_SPOTS.middle, [25, 62])).toBe(true);
     expect(isTailSafeTile(ZULRAH_SPOTS.middle, [26, 62])).toBe(false);
+    expect(isTailSafeTile(ZULRAH_SPOTS.middle, [30, 62])).toBe(false);
+    expect(isTailSafeTile(ZULRAH_SPOTS.middle, [24, 65])).toBe(false);
+    expect(isTailSafeTile(ZULRAH_SPOTS.middle, [32, 65])).toBe(false);
     expect(isTailSafeTile(ZULRAH_SPOTS.middle, [24, 61])).toBe(false);
     expect(isTailSafeTile([16, 65], [24, 62])).toBe(false);
   });
@@ -964,6 +972,15 @@ describe('Zulrah magma tail', () => {
     expect(ZULRAH_CAPTURE_TAIL_SLAMS).toHaveLength(18);
     for (const { whip, player, hit } of ZULRAH_CAPTURE_TAIL_SLAMS)
       expect(Math.max(Math.abs(whip[0] - player[0]), Math.abs(whip[1] - player[1])) <= 1).toBe(hit);
+  });
+
+  it('fixture: no captured whip tile reaches a pillar safe tile', () => {
+    for (const tile of ZULRAH_TAIL_SAFE_TILES.tiles)
+      for (const { whip } of ZULRAH_CAPTURE_TAIL_SLAMS)
+        expect(
+          Math.max(Math.abs(whip[0] - tile[0]), Math.abs(whip[1] - tile[1])),
+          `${whip} to ${tile}`,
+        ).toBeGreaterThan(1);
   });
 
   it.each([
@@ -2817,7 +2834,7 @@ describe('Zulrah practice entries (simulator policy)', () => {
     expect(stateOf(chipped)).toMatchObject({ rotation: 3, phaseIndex: ENTRY_INDEX.melee[3] });
   });
 
-  it.each([undefined, 'opening', 'tail', 3])('opens the ordinary fight on a stored start phase of %s', (stored) => {
+  it('opens the ordinary fight on a stored start phase it has no entry for', () => {
     const play = (mechanics: Partial<MechanicsConfig>) => {
       const engine = new SimulationEngine({
         encounter: new ZulrahEncounter(11),
@@ -2834,10 +2851,11 @@ describe('Zulrah practice entries (simulator policy)', () => {
         });
       });
     };
-    const ticks = play({ zulrahStartPhase: stored } as Partial<MechanicsConfig>);
-    expect(ticks).toEqual(play({}));
-    for (const { state } of ticks)
+    const ordinary = play({});
+    for (const { state } of ordinary)
       if (state.encounter.kind === 'zulrah') expect(state.encounter.state).not.toHaveProperty('cueCutBeforeTick');
+    for (const stored of [undefined, 'opening', 'tail', 3])
+      expect(play({ zulrahStartPhase: stored } as Partial<MechanicsConfig>), String(stored)).toEqual(ordinary);
   });
 
   it('does nothing once Zulrah is defeated', () => {
